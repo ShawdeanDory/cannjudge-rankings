@@ -362,8 +362,8 @@ a:hover { text-decoration: underline; }
 summary.activity-summary { cursor: pointer; }
 .activity-summary.recent-problem { background: var(--accent-soft); box-shadow: inset 3px 0 var(--accent); }
 .activity-summary.recent-problem > span:first-child { font-weight: 700; }
-summary.activity-summary span:first-child::before { content: '+ '; color: var(--accent); }
-details[open] > summary.activity-summary span:first-child::before { content: '− '; }
+summary.activity-summary { list-style: none; }
+summary.activity-summary::-webkit-details-marker { display: none; }
 .activity-summary meter { width: 100%; height: 12px; appearance: none; }
 .activity-summary meter::-webkit-meter-bar { background: var(--input-bg); border: 0; border-radius: 0; }
 .activity-summary meter::-webkit-meter-optimum-value { background: var(--accent); }
@@ -680,6 +680,59 @@ details[open] > summary.activity-summary span:first-child::before { content: '�
 }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 
+.dashboard-layout {
+  display: grid;
+  grid-template-columns: 126px minmax(0, 1fr);
+  gap: 20px;
+  width: min(1740px, calc(100% - 40px));
+  margin: 28px auto 48px;
+  align-items: start;
+}
+.dashboard-layout .wrap { width: 100%; min-width: 0; margin: 0; }
+.section-nav {
+  position: sticky;
+  top: calc(var(--topbar-h, 64px) + 18px);
+  display: flex;
+  flex-direction: column;
+  border-inline-start: 1px solid var(--line);
+}
+.section-nav a { padding: 11px 10px; font-size: 12px; color: var(--muted); border-inline-start: 2px solid transparent; margin-inline-start: -1px; }
+.section-nav a[aria-current] { color: var(--info-text); background: var(--accent-soft); border-inline-start-color: var(--accent); font-weight: 700; }
+.wrap section[id], #activityTitle, #problemSections, .prob-card { scroll-margin-top: calc(var(--topbar-h, 64px) + var(--section-nav-h, 0px) + 76px); }
+.my-strip { top: calc(var(--topbar-h, 64px) + var(--section-nav-h, 0px) + 6px); }
+.contributions { margin-top: 22px; }
+.contributions h2 { margin: 0 0 16px; font-size: 16px; }
+#scoreContributions { display: grid; gap: 18px; }
+.contribution-chart {
+  width: min(210px, 75%);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  margin: 0 auto;
+}
+.contribution-chart > span {
+  width: 66%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--hero-bg);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  font-size: 12px;
+  color: var(--muted);
+}
+.contribution-chart strong { color: var(--strong-text); font-size: 25px; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.contribution-legend { list-style: none; margin: 0; padding: 0; }
+.contribution-legend li { display: grid; grid-template-columns: 6px minmax(0, 1fr) auto 45px; align-items: center; gap: 8px; padding: 5px 0; border-bottom: 1px solid var(--line); font-size: 11px; }
+.contribution-legend i { width: 6px; height: 22px; }
+.contribution-legend li > span:nth-child(2) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.contribution-legend li > span:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+.contribution-legend .problem-number { width: 19px; height: 19px; font-size: 10px; }
+.contribution-legend small { display: block; color: var(--muted); padding-inline-start: 24px; font-size: 10px; }
+.contribution-note { margin: 0; font-size: 12px; color: var(--warning-text); }
+
 /* ---------- 响应式 ---------- */
 @media (min-width: 1160px) {
   .rankings-layout { grid-template-columns: minmax(0, 0.96fr) minmax(0, 1.04fr); }
@@ -695,9 +748,15 @@ details[open] > summary.activity-summary span:first-child::before { content: '�
   #replayTable .replay-drop { white-space: normal; }
 }
 
-@media (max-width: 1180px) {
+@media (max-width: 1320px) {
   .hero { grid-template-columns: 1fr; gap: 18px; }
   .hero-side { padding: 16px 0 0; border: 0; border-top: 1px solid var(--line-strong); }
+}
+@media (max-width: 760px) {
+  .dashboard-layout { display: block; width: calc(100% - 24px); margin-top: 0; }
+  .section-nav { z-index: 35; top: var(--topbar-h, 64px); flex-direction: row; overflow-x: auto; background: var(--bar); border: 0; border-bottom: 1px solid var(--line); margin-bottom: 16px; }
+  .section-nav a { flex: none; border: 0; border-bottom: 2px solid transparent; margin: 0; }
+  .section-nav a[aria-current] { border-bottom-color: var(--accent); }
 }
 @media (max-width: 980px) {
   .problem-grid { grid-template-columns: 1fr; }

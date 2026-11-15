@@ -1,10 +1,18 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createArchive, encodeArchive, mergeArchive, observeSnapshot, problemTiers, replayScores } from '../../docs/score-replay.js';
+import { createArchive, currentContribution, encodeArchive, mergeArchive, observeSnapshot, problemTiers, replayScores } from '../../docs/score-replay.js';
 
 const hard = { id: 'hard', title: 'Hard', difficulty: 3 };
 const easy = { id: 'easy', title: 'Easy', difficulty: 1 };
 const names = ['us', 'other', 'missing'];
+
+test('current contributions include difficulty and positive-score leader bonuses', () => {
+  assert.deepEqual(currentContribution(hard, { status: 'Pass', score: 73.99, rank: 1 }), { points: 25197, bonus: 3000 });
+  assert.deepEqual(currentContribution(easy, { status: 'Pass', score: 80, rank: 2 }), { points: 8000, bonus: 0 });
+  assert.deepEqual(currentContribution(hard, { status: 'Wrong Answer', score: 90, rank: 1 }), { points: 0, bonus: 0 });
+  assert.deepEqual(currentContribution(hard, { status: 'Pass', score: 0, rank: 1 }), { points: 0, bonus: 0 });
+  assert.equal(currentContribution({ difficulty: null }, { status: 'Pass', score: 80 }), null);
+});
 const submit = (team, score, sid, hour, rank, status = 'Pass') =>
   ({ team, score, sid, time: '2026-11-10T0' + hour + ':00:00Z', rank, status });
 const snapshot = (hour, hardRows, easyRows) => ({

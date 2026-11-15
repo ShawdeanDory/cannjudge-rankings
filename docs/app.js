@@ -1,5 +1,5 @@
 import { buildSnapshot } from './snapshot-client.js?v=4';
-import { createArchive, encodeArchive, isPass, mergeArchive, observeSnapshot, problemPeaks, problemTiers, replayScores } from './score-replay.js?v=3';
+import { createArchive, currentContribution, encodeArchive, isPass, mergeArchive, observeSnapshot, problemPeaks, problemTiers, replayScores } from './score-replay.js?v=4';
 import { ACTIVITY_LIMIT, emptyHistory, fiveHourBaseline, recordRanking } from './ranking-history.js?v=3';
 /* CANNJudge 实时排名监视器 —— 纯前端渲染逻辑 */
 (() => {
@@ -294,6 +294,7 @@ import { ACTIVITY_LIMIT, emptyHistory, fiveHourBaseline, recordRanking } from '.
     }
 
     renderHeroDelta(me);
+    renderContributions(me);
 
     const stripRank = $('#stripRank');
     if (stripRank) {
@@ -310,6 +311,84 @@ import { ACTIVITY_LIMIT, emptyHistory, fiveHourBaseline, recordRanking } from '.
     const events = new Map(recentHistory.events).get(team) || [];
     renderActivity(events);
     renderProblemOverview(events);
+  }
+
+  function renderContributions(team) {
+    const node = $('#scoreContributions');
+    const problems = state.data.problems || [];
+    if (!team || !problems.length) {
+      node.textContent = '暂无总分数据';
+      return;
+    }
+    const parts = problems.map(problem => ({
+      problem, result: currentContribution(problem, myProblemRow(problem.id)),
+    }));
+    if (parts.some(({ problem, result }) => !result || !problemEntry(problem.id)?.complete)) {
+      node.textContent = '等待完整题榜和难度数据';
+      return;
+    }
+    const total = parts.reduce((sum, { result }) => sum + result.points, 0);
+    const official = Math.round(team.score * 100);
+    const colors = ['#973454', '#cf718f', '#6c3045', '#e6a3b7', '#af4869',
+      '#bc8b9d', '#81384f', '#f3b4c9', '#aa647d', '#da859f'];
+    let offset = 0;
+    const stops = [];
+    const legend = parts.map(({ problem, result }, index) => {
+      const share = total ? result.points / total * 100 : 0;
+      const color = colors[index % colors.length];
+      if (share > 0) stops.push(`${color} ${offset}% ${Math.min(100, offset + share)}%`);
+      offset += share;
+      const bonus = result.bonus ? `<small>含榜首奖励 ${result.bonus / 100} 分</small>` : '';
+      return `<li><i style="background:${color}"></i><span>${problemBadge(problem)} ${esc(problem.title)}${bonus}</span>
+        <b>${fmtScore(result.points / 100)} 分</b><span>${share.toFixed(1)}%</span></li>`;
+    });
+    const background = stops.length ? `conic-gradient(${stops.join(',')})` : 'var(--line)';
+    const mismatch = total === official ? '' : `<p class="contribution-note">总榜 ${fmtScore(team.score)} 分 · 当前题榜合计 ${fmtScore(total / 100)} 分，占比按题榜合计计算。</p>`;
+    node.innerHTML = `<div class="contribution-chart" style="background:${background}" aria-hidden="true">
+      <span><strong>${fmtScore(total / 100)}</strong>分</span></div>
+      <ul class="contribution-legend">${legend.join('')}</ul>${mismatch}`;
+  }
+
+  function setupSectionNavigation() {
+    const nav = $('#sectionNav');
+    const links = [...nav.querySelectorAll('a')];
+    const sections = links.map(link => document.getElementById(link.hash.slice(1)));
+    let frame;
+    function update() {
+      frame = null;
+      if (nav.offsetHeight === 0) return;
+      const navHeight = window.matchMedia('(max-width: 760px)').matches ? nav.offsetHeight : 0;
+      document.documentElement.style.setProperty('--section-nav-h', navHeight + 'px');
+      const edge = $('.topbar').offsetHeight + navHeight + ($('#myStrip')?.offsetHeight || 0) + 32;
+      let active = 0;
+      let activeTop = -Infinity;
+      const preferred = links.findIndex(link => link.hash === location.hash);
+      sections.forEach((section, index) => {
+        const top = section.getBoundingClientRect().top;
+        if (top <= edge && (top > activeTop || (top === activeTop && index === preferred))) {
+          active = index;
+          activeTop = top;
+        }
+      });
+      if (preferred < 0 && window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2) {
+        active = links.length - 1;
+      }
+      links.forEach((link, index) => {
+        if (index === active) link.setAttribute('aria-current', 'location');
+        else link.removeAttribute('aria-current');
+      });
+    }
+    function schedule() {
+      frame ??= requestAnimationFrame(update);
+    }
+    window.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('resize', schedule);
+    window.addEventListener('hashchange', schedule);
+    const observer = new ResizeObserver(schedule);
+    observer.observe(nav);
+    observer.observe($('.wrap'));
+    observer.observe($('.topbar'));
+    schedule();
   }
 
   function renderHeroDelta(me) {
@@ -1000,6 +1079,7 @@ import { ACTIVITY_LIMIT, emptyHistory, fiveHourBaseline, recordRanking } from '.
       if (bar) new ResizeObserver(syncTopbarHeight).observe(bar);
     }
     setupInteractions();
+    setupSectionNavigation();
     await detectMode();
     applyModeChrome();
     if (state.mode === 'local' || unlocked) showDashboard();

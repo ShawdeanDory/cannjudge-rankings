@@ -103,6 +103,16 @@ export function problemTiers(rows) {
   return tiers;
 }
 
+export function currentContribution(problem, row) {
+  const weight = Number(problem.difficulty);
+  if (![1, 2, 3].includes(weight)) return null;
+  if (!isPass(row)) return { points: 0, bonus: 0 };
+  if (!Number.isFinite(row.score) || row.score < 0) return null;
+  const base = cents(row.score);
+  const bonus = row.rank === 1 && base > 0 ? weight * 1000 : 0;
+  return { points: base * weight + bonus, bonus };
+}
+
 export function replayScores(data, archive, selectedTeam) {
   if (!completeSnapshot(data) || !data.problems.every(p => [1, 2, 3].includes(Number(p.difficulty)))) return null;
   const asOf = Math.floor(data.generated_at);

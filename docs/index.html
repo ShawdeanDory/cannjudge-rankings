@@ -6,7 +6,7 @@
   <meta name="color-scheme" content="light dark">
   <title>CANNJudge 实时排名监视器</title>
   <link rel="icon" href="favicon.svg?v=2" type="image/svg+xml">
-  <link rel="stylesheet" href="style.css?v=13">
+  <link rel="stylesheet" href="style.css?v=14">
 </head>
 <body>
   <main class="access-view" id="accessView" hidden>
@@ -41,6 +41,15 @@
     </div>
   </header>
 
+  <div class="dashboard-layout">
+  <nav class="section-nav" id="sectionNav" aria-label="榜单板块">
+    <a href="#hero" aria-current="location">队伍总览</a>
+    <a href="#activityTitle">提交动态</a>
+    <a href="#totalPanel">总排行榜</a>
+    <a href="#peakPanel">历史峰值</a>
+    <a href="#historyPanel">24 小时变动</a>
+    <a href="#problemSections">各题排名</a>
+  </nav>
   <main class="wrap">
     <div class="stale-banner" id="staleBanner" hidden>
       <span>当前展示的是 <b id="staleAge">–</b> 分钟前的备用快照。浏览器刷新会重试实时数据。</span>
@@ -55,6 +64,10 @@
         </div>
         <div class="hero-meta" id="heroMeta">正在获取榜单数据…</div>
         <div class="hero-delta" id="heroDelta" aria-live="polite"></div>
+        <section class="contributions" aria-labelledby="contributionTitle">
+          <h2 id="contributionTitle">总分构成</h2>
+          <div id="scoreContributions">正在读取各题得分…</div>
+        </section>
       </div>
       <div class="hero-side">
         <div class="hero-side-head">
@@ -114,7 +127,7 @@
         <div class="panel-foot" id="totalFoot">–</div>
       </section>
 
-      <section class="panel" aria-labelledby="replayTitle">
+      <section class="panel" id="peakPanel" aria-labelledby="replayTitle">
         <div class="panel-head">
           <div class="panel-title">
             <h2 id="replayTitle">历史峰值真实排名</h2>
@@ -138,7 +151,7 @@
       </section>
     </div>
 
-    <section class="panel" aria-labelledby="historyTitle">
+    <section class="panel" id="historyPanel" aria-labelledby="historyTitle">
       <div class="panel-head">
         <div class="panel-title">
           <h2 id="historyTitle">总榜前十 · 近 24 小时各题变动</h2>
@@ -153,7 +166,7 @@
       </div>
     </section>
 
-    <div class="section-head">
+    <div class="section-head" id="problemSections">
       <div>
         <h2>各题排名</h2>
       </div>
@@ -164,6 +177,7 @@
       <div class="panel prob-card placeholder-card"><div class="loading-block">正在加载题目列表…</div></div>
     </div>
   </main>
+  </div>
 
   <footer class="footer">
     <span id="footerNote">数据来源 <a href="https://cannjudge.cn/public/ictcompetition" target="_blank" rel="noreferrer">CANNJudge</a></span>
@@ -178,6 +192,6 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script src="config.js?v=4"></script>
-  <script type="module" src="app.js?v=12"></script>
+  <script type="module" src="app.js?v=13"></script>
 </body>
 </html>
