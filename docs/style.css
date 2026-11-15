@@ -328,7 +328,21 @@ a:hover { text-decoration: underline; }
 .overview-name { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; min-width: 0; }
 .overview-name button { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--info-text); text-decoration: none; }
 .overview-name button:hover { color: var(--info-text); text-decoration: underline; }
-.problem-number { color: var(--muted); font-size: 12px; white-space: nowrap; }
+.problem-number {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 1.65rem;
+  height: 1.65rem;
+  border-radius: 50%;
+  background: var(--button);
+  color: var(--button-ink);
+  font-size: 0.85rem;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  vertical-align: middle;
+}
 .problem-peak { margin-top: 4px; color: var(--info-text); font-weight: 650; }
 .problem-peak strong { font-size: 19px; font-variant-numeric: tabular-nums; }
 .submission-activity #teamActivity { background: var(--panel); }

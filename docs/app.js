@@ -339,8 +339,9 @@ import { ACTIVITY_LIMIT, emptyHistory, fiveHourBaseline, recordRanking } from '.
     state.lastRank = rank;
   }
 
-  function problemNumber(problem) {
-    return '第 ' + esc(problem.number ?? state.data.problems.indexOf(problem) + 1) + ' 题';
+  function problemBadge(problem) {
+    const number = esc(problem.number ?? state.data.problems.indexOf(problem) + 1);
+    return `<span class="problem-number" aria-label="题号 ${number}">${number}</span>`;
   }
 
   function renderActivity(events) {
@@ -363,7 +364,7 @@ import { ACTIVITY_LIMIT, emptyHistory, fiveHourBaseline, recordRanking } from '.
           '<span>' + fmtScore(item.score) + ' 分 ' + scoreDelta(item.score, item.previousScore) + '</span>' +
           '<span>' + (item.rank == null ? '–' : '#' + item.rank) + ' ' + problemRankDelta(item) + '</span></li>';
       });
-      const title = problemNumber(problem) + ' · ' + esc(problem.title);
+      const title = problemBadge(problem) + ' ' + esc(problem.title);
       const bar = '<meter min="0" max="1" value="' + share + '" aria-label="观测提交占比"></meter>';
       const summary = '<span>' + title + '</span>' + bar + '<span>' + attempts.length + ' 次 · ' +
         (share * 100).toFixed(1) + '%</span><span>' +
@@ -387,7 +388,7 @@ import { ACTIVITY_LIMIT, emptyHistory, fiveHourBaseline, recordRanking } from '.
       const change = last?.sid === mine?.sid ? last : null;
       const peak = state.problemPeaks.get(problem.id);
       return `<li>
-        <span class="overview-name"><span class="problem-number">${problemNumber(problem)}</span><button type="button" class="link-btn" data-pid="${esc(problem.id)}" title="${esc(problem.title)}">${esc(problem.title)}</button>${difficultyBadge(problem)}</span>
+        <span class="overview-name">${problemBadge(problem)}<button type="button" class="link-btn" data-pid="${esc(problem.id)}" title="${esc(problem.title)}">${esc(problem.title)}</button>${difficultyBadge(problem)}</span>
         <span>${isPass(mine) ? '#' + mine.rank : '–'}<small title="上次观测到的提交名次变化">${problemRankDelta(change)}</small></span>
         <span>${mine ? fmtScore(mine.score) : '–'}<small title="上次观测到的提交分数变化">${change ? scoreDelta(change.score, change.previousScore) : '–'}</small></span>
         <b title="${peak ? esc(peak.team) : ''}">${peak ? fmtScore(peak.score / 100) : '–'}</b>
@@ -454,7 +455,7 @@ import { ACTIVITY_LIMIT, emptyHistory, fiveHourBaseline, recordRanking } from '.
       card.innerHTML = `
         <div class="prob-head">
           <div class="prob-title">
-            <h3><span class="problem-number">${problemNumber(problem)}</span>${esc(problem.title)}${difficultyBadge(problem)}</h3>
+            <h3>${problemBadge(problem)}${esc(problem.title)}${difficultyBadge(problem)}</h3>
             <div class="problem-peak" data-role="peak">历史峰值 <strong>–</strong></div>
           </div>
           <div class="my-chip none" data-role="mychip">
@@ -659,7 +660,7 @@ import { ACTIVITY_LIMIT, emptyHistory, fiveHourBaseline, recordRanking } from '.
     const body = $('#historyBody');
     const open = new Set([...body.querySelectorAll('details[open]')].map(el => el.dataset.key));
     $('#historyHead').innerHTML = `<tr><th scope="col" class="col-team">队伍</th>${problems.map(problem =>
-      `<th scope="col">${problemNumber(problem)} · ${esc(problem.title)} ${difficultyBadge(problem)}</th>`).join('')}</tr>`;
+      `<th scope="col">${problemBadge(problem)} ${esc(problem.title)} ${difficultyBadge(problem)}</th>`).join('')}</tr>`;
     body.innerHTML = top.map(({ rank, team }) => {
       const teamHistory = byTeam.get(team);
       const series = new Map(teamHistory?.problems);
