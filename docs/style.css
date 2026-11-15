@@ -203,6 +203,7 @@ a:hover { text-decoration: underline; }
 .access-card label { color: var(--muted); }
 .access-card .btn { justify-content: center; }
 #accessMessage { margin: 0; min-height: 1.5em; color: var(--muted); }
+.access-warning { margin: 0; color: var(--warning-text); font-size: 13px; }
 
 .stale-banner {
   display: flex;
@@ -310,7 +311,6 @@ a:hover { text-decoration: underline; }
   font-weight: 680;
   color: var(--strong-text);
 }
-.hero-side-hint { color: var(--muted-2); font-size: 11.5px; font-weight: 400; }
 
 .overview-columns, .overview-list li {
   display: grid;
@@ -320,21 +320,41 @@ a:hover { text-decoration: underline; }
   padding: 6px 0;
 }
 .overview-columns { color: var(--muted); font-size: 11px; }
-.overview-list, .activity-list { list-style: none; margin: 0; padding: 0; }
-.overview-list li, .activity-list li { border-top: 1px solid var(--line); }
+.overview-list { list-style: none; margin: 0; padding: 0; }
+.overview-list li { border-top: 1px solid var(--line); }
 .overview-list li > :not(:first-child), .overview-columns > :not(:first-child) { text-align: right; }
 .overview-list li > b { color: var(--info-text); }
 .overview-list small, .replay-scroll td.num small { display: block; color: var(--muted); font-size: 11px; }
 .overview-name { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; min-width: 0; }
 .overview-name button { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--info-text); text-decoration: none; }
 .overview-name button:hover { color: var(--info-text); text-decoration: underline; }
-.activity { margin-top: 10px; }
-.activity h2 { margin: 0; font-size: 16px; letter-spacing: -0.015em; }
-.activity p { margin: 3px 0 6px; color: var(--muted); font-size: 11px; }
-.activity-list { max-height: 345px; overflow: auto; }
-.activity-list li { display: grid; gap: 2px; padding: 7px 4px 7px 0; font-size: 12px; color: var(--muted); }
-.activity-list b { color: var(--text); margin-right: 8px; }
-.activity-list time { font-variant-numeric: tabular-nums; }
+.problem-number { color: var(--muted); font-size: 12px; white-space: nowrap; }
+.problem-peak { margin-top: 4px; color: var(--info-text); font-weight: 650; }
+.problem-peak strong { font-size: 19px; font-variant-numeric: tabular-nums; }
+.submission-activity #teamActivity { background: var(--panel); }
+.activity-summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(34px, 1fr) repeat(3, minmax(60px, 0.7fr));
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  border-top: 1px solid var(--line);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.activity-summary > span { overflow-wrap: anywhere; }
+.activity-summary > span:nth-child(n + 3) { text-align: right; }
+.activity-columns { color: var(--muted); background: var(--table-head); }
+summary.activity-summary { cursor: pointer; }
+summary.activity-summary span:first-child::before { content: '+ '; color: var(--accent); }
+details[open] > summary.activity-summary span:first-child::before { content: '− '; }
+.activity-summary meter { width: 100%; height: 12px; appearance: none; }
+.activity-summary meter::-webkit-meter-bar { background: var(--input-bg); border: 0; border-radius: 0; }
+.activity-summary meter::-webkit-meter-optimum-value { background: var(--accent); }
+.activity-summary meter::-moz-meter-bar { background: var(--accent); }
+.submission-list { margin: 0; padding: 0 12px; list-style: none; background: var(--input-bg); max-height: 280px; overflow: auto; }
+.submission-list li { display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 4px 0; border-top: 1px solid var(--line); font-size: 12px; }
+.submission-list time { color: var(--muted); }
 
 /* ---------- 面板 ---------- */
 .panel-head {
@@ -704,7 +724,6 @@ a:hover { text-decoration: underline; }
   .live { font-size: 11px; padding: 5px 9px; }
   .btn { padding: 7px 10px; font-size: 12px; }
   .hero-rank #heroRank { font-size: 50px; }
-  .hero-side-hint { display: none; }
 }
 
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {

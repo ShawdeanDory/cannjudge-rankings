@@ -1,7 +1,7 @@
 import { completeSnapshot, currentRows, isPass } from './score-replay.js?v=2';
 
 const HOUR = 3600;
-export const ACTIVITY_LIMIT = 10;
+export const ACTIVITY_LIMIT = 100;
 
 export function emptyHistory() {
   return { samples: [], events: [], latest: null };
@@ -31,7 +31,7 @@ export function recordRanking(history, data) {
       const after = currentTotals.get(team);
       const teamEvents = events.get(team) || [];
       teamEvents.push({
-        pid: problem.id, sid: now.sid, time: now.time, at, score: now.score, rank: now.rank,
+        pid: problem.id, sid: now.sid, time: now.time, at, score: now.score, rank: now.rank, status: row.status,
         previousScore: old?.score ?? 0, previousRank: old?.rank ?? null,
         totalDelta: before && after ? Math.round((after.score - before.score) * 100) / 100 : null,
         totalRankDelta: before && after ? before.rank - after.rank : null,

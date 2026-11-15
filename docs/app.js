@@ -1,6 +1,6 @@
 import { buildSnapshot } from './snapshot-client.js?v=4';
 import { createArchive, encodeArchive, isPass, mergeArchive, observeSnapshot, problemPeaks, replayScores } from './score-replay.js?v=2';
-import { ACTIVITY_LIMIT, emptyHistory, fiveHourBaseline, recordRanking } from './ranking-history.js?v=1';
+import { ACTIVITY_LIMIT, emptyHistory, fiveHourBaseline, recordRanking } from './ranking-history.js?v=2';
 /* CANNJudge 实时排名监视器 —— 纯前端渲染逻辑 */
 (() => {
   'use strict';
@@ -339,14 +339,43 @@ import { ACTIVITY_LIMIT, emptyHistory, fiveHourBaseline, recordRanking } from '.
     state.lastRank = rank;
   }
 
+  function problemNumber(problem) {
+    return '第 ' + esc(problem.number ?? state.data.problems.indexOf(problem) + 1) + ' 题';
+  }
+
   function renderActivity(events) {
-    const titles = new Map((state.data.problems || []).map(p => [p.id, p.title]));
-    const rows = events.slice(0, ACTIVITY_LIMIT).map(event => `<li>
-      <div><b>${esc(titles.get(event.pid) || event.pid)}</b><time datetime="${new Date(event.time).toISOString()}">${fmtDayTime(event.time)}</time></div>
-      <div>题分 ${scoreDelta(event.score, event.previousScore)} · 题名次 ${problemRankDelta(event)}</div>
-      <div>区间总分 ${event.totalDelta == null ? '–' : scoreDelta(event.totalDelta, 0)} · 总名次 ${rankDelta(event.totalRankDelta)}</div>
-    </li>`);
-    $('#teamActivity').innerHTML = rows.join('') || '<li class="muted">暂无观测到的新提交。</li>';
+    const node = $('#teamActivity');
+    const recentAttempts = events.slice(0, ACTIVITY_LIMIT);
+    const open = new Set([...node.querySelectorAll('details[open]')].map(el => el.dataset.pid));
+    const groups = new Map();
+    for (const event of recentAttempts) {
+      if (!groups.has(event.pid)) groups.set(event.pid, []);
+      groups.get(event.pid).push(event);
+    }
+    const rows = (state.data.problems || []).map(problem => {
+      const attempts = groups.get(problem.id) || [];
+      const newest = attempts[0];
+      const oldest = attempts.at(-1);
+      const share = recentAttempts.length ? attempts.length / recentAttempts.length : 0;
+      const entries = attempts.map(item => {
+        const status = item.status || (item.rank != null ? '通过' : '未上榜');
+        return '<li><time>' + fmtDayTime(item.time) + '</time><span>' + esc(status) + '</span>' +
+          '<span>' + fmtScore(item.score) + ' 分 ' + scoreDelta(item.score, item.previousScore) + '</span>' +
+          '<span>' + (item.rank == null ? '–' : '#' + item.rank) + ' ' + problemRankDelta(item) + '</span></li>';
+      });
+      const title = problemNumber(problem) + ' · ' + esc(problem.title);
+      const bar = '<meter min="0" max="1" value="' + share + '" aria-label="观测提交占比"></meter>';
+      const summary = '<span>' + title + '</span>' + bar + '<span>' + attempts.length + ' 次 · ' +
+        (share * 100).toFixed(1) + '%</span><span>' +
+        (newest ? scoreDelta(newest.score, oldest.previousScore) + ' 分' : '–') + '</span><span>' +
+        (newest ? problemRankDelta({ rank: newest.rank, previousRank: oldest.previousRank }) : '–') + '</span>';
+      if (!attempts.length) return '<div class="activity-summary">' + summary + '</div>';
+      return '<details data-pid="' + esc(problem.id) + '"' + (open.has(problem.id) ? ' open' : '') +
+        '><summary class="activity-summary">' + summary + '</summary><ol class="submission-list">' +
+        entries.join('') + '</ol></details>';
+    });
+    node.innerHTML = '<div class="activity-summary activity-columns"><span>题目</span><span>占比</span><span>近 ' +
+      recentAttempts.length + ' 次观测</span><span>基础分变化</span><span>名次变化</span></div>' + rows.join('');
   }
 
   function renderProblemOverview(events) {
@@ -358,7 +387,7 @@ import { ACTIVITY_LIMIT, emptyHistory, fiveHourBaseline, recordRanking } from '.
       const change = last?.sid === mine?.sid ? last : null;
       const peak = state.problemPeaks.get(problem.id);
       return `<li>
-        <span class="overview-name"><button type="button" class="link-btn" data-pid="${esc(problem.id)}" title="${esc(problem.title)}">${esc(problem.title)}</button>${difficultyBadge(problem)}</span>
+        <span class="overview-name"><span class="problem-number">${problemNumber(problem)}</span><button type="button" class="link-btn" data-pid="${esc(problem.id)}" title="${esc(problem.title)}">${esc(problem.title)}</button>${difficultyBadge(problem)}</span>
         <span>${isPass(mine) ? '#' + mine.rank : '–'}<small title="上次观测到的提交名次变化">${problemRankDelta(change)}</small></span>
         <span>${mine ? fmtScore(mine.score) : '–'}<small title="上次观测到的提交分数变化">${change ? scoreDelta(change.score, change.previousScore) : '–'}</small></span>
         <b title="${peak ? esc(peak.team) : ''}">${peak ? fmtScore(peak.score / 100) : '–'}</b>
@@ -405,15 +434,6 @@ import { ACTIVITY_LIMIT, emptyHistory, fiveHourBaseline, recordRanking } from '.
 
     scroller.scrollTop = keepScroll;
 
-    const meta = $('#totalMeta');
-    if (rows.length) {
-      meta.textContent = query
-        ? `共 ${rows.length} 支队伍 · 匹配 ${filtered.length} 支`
-        : `共 ${rows.length} 支队伍 · 按总分排序，同分按通过题数与提交次数`;
-    } else {
-      meta.textContent = '等待数据…';
-    }
-
     const foot = $('#totalFoot');
     const error = total.error ? `<span class="warn">最近一次刷新失败，展示的是缓存数据</span>` : '';
     const comparison = baseline ? `5 小时对比基准 ${fmtDayTime(baseline.at * 1000)}`
@@ -434,7 +454,8 @@ import { ACTIVITY_LIMIT, emptyHistory, fiveHourBaseline, recordRanking } from '.
       card.innerHTML = `
         <div class="prob-head">
           <div class="prob-title">
-            <h3>${esc(problem.title)}${difficultyBadge(problem)}</h3>
+            <h3><span class="problem-number">${problemNumber(problem)}</span>${esc(problem.title)}${difficultyBadge(problem)}</h3>
+            <div class="problem-peak" data-role="peak">历史峰值 <strong>–</strong></div>
           </div>
           <div class="my-chip none" data-role="mychip">
             <span class="lbl">查询队伍</span>
@@ -463,6 +484,7 @@ import { ACTIVITY_LIMIT, emptyHistory, fiveHourBaseline, recordRanking } from '.
       grid.appendChild(card);
       state.cards.set(problem.id, {
         card,
+        peak: card.querySelector('[data-role="peak"]'),
         chip: card.querySelector('[data-role="mychip"]'),
         body: card.querySelector('[data-role="body"]'),
         scroll: card.querySelector('[data-role="scroll"]'),
@@ -496,6 +518,8 @@ import { ACTIVITY_LIMIT, emptyHistory, fiveHourBaseline, recordRanking } from '.
       el.chip.innerHTML = `<span class="lbl">查询队伍</span><span class="val">${entry ? '未提交' : '加载中'}</span>`;
     }
     const peak = state.problemPeaks.get(problem.id);
+    el.peak.innerHTML = '历史峰值 <strong>' + (peak ? fmtScore(peak.score / 100) + ' 分' : '–') + '</strong>';
+    el.peak.title = peak?.team || '';
 
     const key = `${entry ? entry.at : null}|${entry ? entry.error : null}|${state.team}|${entry ? entry.rows.length : 0}`;
     if (!force && key === state.cardKeys.get(problem.id)) {
@@ -526,7 +550,6 @@ import { ACTIVITY_LIMIT, emptyHistory, fiveHourBaseline, recordRanking } from '.
     el.count.textContent = entry.total && entry.total !== entry.rows.length
       ? `${entry.rows.length} / ${entry.total} 支队伍`
       : `${entry.rows.length} 支队伍`;
-    if (peak) el.count.textContent += ` · 历史峰值 ${fmtScore(peak.score / 100)} · ${peak.team}`;
     el.updated.innerHTML = entry.error
       ? `<span class="warn">刷新失败 · 缓存于 ${fmtClock(entry.at)}</span>`
       : `更新于 ${fmtClock(entry.at)}`;
@@ -636,7 +659,7 @@ import { ACTIVITY_LIMIT, emptyHistory, fiveHourBaseline, recordRanking } from '.
     const body = $('#historyBody');
     const open = new Set([...body.querySelectorAll('details[open]')].map(el => el.dataset.key));
     $('#historyHead').innerHTML = `<tr><th scope="col" class="col-team">队伍</th>${problems.map(problem =>
-      `<th scope="col">${esc(problem.title)} ${difficultyBadge(problem)}</th>`).join('')}</tr>`;
+      `<th scope="col">${problemNumber(problem)} · ${esc(problem.title)} ${difficultyBadge(problem)}</th>`).join('')}</tr>`;
     body.innerHTML = top.map(({ rank, team }) => {
       const teamHistory = byTeam.get(team);
       const series = new Map(teamHistory?.problems);
@@ -711,12 +734,12 @@ import { ACTIVITY_LIMIT, emptyHistory, fiveHourBaseline, recordRanking } from '.
     const quit = $('#quitBtn');
     if (state.mode === 'static') {
       if (quit) quit.style.display = 'none';
-      $('#footerNote').innerHTML = '数据来源 <a href="https://cannjudge.cn/public/ictcompetition" target="_blank" rel="noreferrer">CANNJudge</a> · 每分钟更新 · 历史以定时快照为准';
+      $('#footerNote').innerHTML = '数据来源 <a href="https://cannjudge.cn/public/ictcompetition" target="_blank" rel="noreferrer">CANNJudge</a>';
       const label = $('#refreshBtn .btn-label');
       if (label) label.textContent = '重新加载';
     } else {
       if (quit) quit.style.display = '';
-      $('#footerNote').innerHTML = '数据来源 <a href="https://cannjudge.cn/public/ictcompetition" target="_blank" rel="noreferrer">CANNJudge</a> · 本地实时监视，不提交任何内容';
+      $('#footerNote').innerHTML = '数据来源 <a href="https://cannjudge.cn/public/ictcompetition" target="_blank" rel="noreferrer">CANNJudge</a>';
     }
   }
 

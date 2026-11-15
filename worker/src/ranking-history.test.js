@@ -23,7 +23,7 @@ test('five-hour comparison chooses a real nearby sample and refuses distant base
   assert.equal(fiveHourBaseline(history, at + 40 * 60), null);
 });
 
-test('records one activity per changed submission and caps the latest ten for a question', () => {
+test('keeps the latest hundred changed submissions, including failures on the same question', () => {
   const history = emptyHistory();
   const start = 1800000000;
   recordRanking(history, snapshot(start, 'old', 75, 4));
@@ -33,8 +33,13 @@ test('records one activity per changed submission and caps the latest ten for a 
   assert.equal(new Map(history.events).get('ours').length, 1);
   assert.deepEqual([event.previousScore, event.score, event.previousRank, event.rank, event.totalDelta, event.totalRankDelta],
     [75, 88, 4, 2, 13, 1]);
-  for (let i = 3; i < 17; i++) recordRanking(history, snapshot(start + i * 60, 'submission-' + i, 89 + i, 2));
+  for (let i = 3; i < 107; i++) {
+    const data = snapshot(start + i * 60, 'submission-' + i, 89, 2);
+    data.by_problem.a.rows[0].status = 'Wrong Answer';
+    recordRanking(history, data);
+  }
   const events = new Map(history.events).get('ours');
-  assert.equal(events.length, 10);
-  assert.equal(events[0].sid, 'submission-16');
+  assert.equal(events.length, 100);
+  assert.equal(events[0].sid, 'submission-106');
+  assert.ok(events.every(event => event.status === 'Wrong Answer' && event.score === 0));
 });
