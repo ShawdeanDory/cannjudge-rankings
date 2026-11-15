@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createArchive, encodeArchive, mergeArchive, observeSnapshot, replayScores } from '../../docs/score-replay.js';
+import { createArchive, encodeArchive, mergeArchive, observeSnapshot, problemTiers, replayScores } from '../../docs/score-replay.js';
 
 const hard = { id: 'hard', title: 'Hard', difficulty: 3 };
 const easy = { id: 'easy', title: 'Easy', difficulty: 1 };
@@ -33,11 +33,12 @@ test('replays older public peaks, moves the first-place reward and flags only re
   assert.equal(ranked[0].team, 'other');
   assert.equal(ranked[0].replay, 35500);
   assert.deepEqual(ranked[0].drops.map(drop => [drop.problem.id, drop.earlier.score, drop.base]), [['hard', 8500, 6000]]);
-  assert.deepEqual(ranked[2].thresholds.map(item => [item.problem.id, item.score]), [['hard', 7201]]);
+  assert.equal(ranked[0].drops[0].earlier.rank, 1);
 });
 
-test('one missing question can overtake by also removing the selected team’s first-place bonus', () => {
-  const current = snapshot(2, [submit('us', 80, 'us', 1, 1)], [submit('us', 25, 'us2', 1, 1)]);
-  const { ranked } = replayScores(current, createArchive(), 'us');
-  assert.equal(ranked[1].thresholds[0].score, 8167);
+test('groups close scores without merging long chains or including rank 71', () => {
+  const rows = [90, 89, 88, 87, 87, 86, 82, 81].map((score, index) =>
+    ({ score, rank: index === 7 ? 71 : index + 1, status: 'Pass' }));
+  const tiers = problemTiers(rows);
+  assert.deepEqual(rows.map(row => tiers.get(row)), [1, 1, 1, 1, 1, 2, 3, undefined]);
 });

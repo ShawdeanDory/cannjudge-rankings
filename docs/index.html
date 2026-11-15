@@ -6,7 +6,7 @@
   <meta name="color-scheme" content="light dark">
   <title>CANNJudge 实时排名监视器</title>
   <link rel="icon" href="favicon.svg?v=2" type="image/svg+xml">
-  <link rel="stylesheet" href="style.css?v=12">
+  <link rel="stylesheet" href="style.css?v=13">
 </head>
 <body>
   <main class="access-view" id="accessView" hidden>
@@ -117,7 +117,7 @@
       <section class="panel" aria-labelledby="replayTitle">
         <div class="panel-head">
           <div class="panel-title">
-            <h2 id="replayTitle">历史峰值回放</h2>
+            <h2 id="replayTitle">历史峰值真实排名</h2>
             <p id="replayMeta">正在读取公开成绩样本…</p>
           </div>
         </div>
@@ -125,12 +125,11 @@
           <table class="rank-table">
             <thead>
               <tr>
-                <th scope="col" class="col-rank">回放名次</th>
+                <th scope="col" class="col-rank">峰值名次</th>
                 <th scope="col" class="col-team">队伍</th>
                 <th scope="col" class="num">当前总分</th>
-                <th scope="col" class="num">回放总分</th>
+                <th scope="col" class="num">峰值总分</th>
                 <th scope="col" class="col-replay-drop">已观测回退</th>
-                <th scope="col" class="col-replay-threshold">单题反超门槛</th>
               </tr>
             </thead>
             <tbody id="replayBody"></tbody>
@@ -179,6 +178,6 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script src="config.js?v=4"></script>
-  <script type="module" src="app.js?v=11"></script>
+  <script type="module" src="app.js?v=12"></script>
 </body>
 </html>

@@ -12,7 +12,10 @@ function remember(archive, pid, team, peak) {
   const entries = teams.get(team) || [];
   const previous = entries.find(row => row.id === peak.id);
   if (previous && (previous.score > peak.score ||
-    (previous.score === peak.score && previous.observedAt <= peak.observedAt))) return;
+    (previous.score === peak.score && previous.observedAt <= peak.observedAt))) {
+    if (previous.rank == null && previous.score === peak.score && peak.rank != null) previous.rank = peak.rank;
+    return;
+  }
   const next = entries.filter(row => row.id !== peak.id);
   next.push(peak);
   teams.set(team, next.sort(byScore).slice(0, 2));
@@ -24,8 +27,8 @@ export function mergeArchive(archive, data) {
   archive.latestAt = Math.max(archive.latestAt, data.latestAt);
   for (const [pid, teams] of data.problems) {
     for (const [team, entries] of teams) {
-      for (const [score, id, submittedAt, observedAt] of entries) {
-        remember(archive, pid, team, { score, id, submittedAt, observedAt });
+      for (const [score, id, submittedAt, observedAt, rank] of entries) {
+        remember(archive, pid, team, { score, id, submittedAt, observedAt, rank });
       }
     }
   }
@@ -36,7 +39,7 @@ export function encodeArchive(archive) {
     firstAt: archive.firstAt, latestAt: archive.latestAt,
     problems: [...archive.problems].map(([pid, teams]) => [pid,
       [...teams].map(([team, entries]) => [team,
-        entries.map(p => [p.score, p.id, p.submittedAt, p.observedAt])])]),
+        entries.map(p => [p.score, p.id, p.submittedAt, p.observedAt, p.rank])])]),
   };
 }
 
@@ -63,7 +66,7 @@ export function observeSnapshot(archive, data) {
     for (const [team, row] of currentRows(data, problem)) {
       const submittedAt = Date.parse(row.time);
       if (isPass(row) && row.sid && Number.isFinite(submittedAt) && Number.isFinite(row.score)) {
-        remember(archive, problem.id, team, { score: cents(row.score), id: row.sid, submittedAt, observedAt });
+        remember(archive, problem.id, team, { score: cents(row.score), id: row.sid, submittedAt, observedAt, rank: row.rank });
       }
     }
   }
@@ -82,20 +85,29 @@ export function problemPeaks(data, archive) {
   return result;
 }
 
-function threshold(problem, challenger, selected) {
-  const { weight, leader, leaderScore } = problem;
-  const gap = selected.replay - challenger.replay;
-  const withoutBonus = Math.floor(gap / weight) + 1;
-  if (withoutBonus <= leaderScore) return withoutBonus;
-  const bonus = 1000 * (leader === selected.team ? 2 : 1);
-  return Math.max(leaderScore + 1, Math.floor(gap / weight - bonus) + 1);
+export function problemTiers(rows) {
+  const tiers = new Map();
+  let tier = 0;
+  let tierStart = 0;
+  let previousScore = 0;
+  for (const row of rows) {
+    if (row.rank > 70 || !isPass(row)) continue;
+    const score = cents(row.score);
+    if (!tier || previousScore - score > 100 || (previousScore > score && tierStart - score > 300)) {
+      tier++;
+      tierStart = score;
+    }
+    tiers.set(row, tier);
+    previousScore = score;
+  }
+  return tiers;
 }
 
 export function replayScores(data, archive, selectedTeam) {
   if (!completeSnapshot(data) || !data.problems.every(p => [1, 2, 3].includes(Number(p.difficulty)))) return null;
   const asOf = Math.floor(data.generated_at);
   const teams = new Map(data.total.rows.map(row => [row.team, {
-    ...row, replay: 0, replayPass: 0, drops: [], missing: [], thresholds: [],
+    ...row, replay: 0, replayPass: 0, drops: [],
   }]));
   let ambiguousLeaders = 0;
   for (const problem of data.problems) {
@@ -109,7 +121,7 @@ export function replayScores(data, archive, selectedTeam) {
       const peaks = (historical?.get(row.team) || []).filter(peak => peak.observedAt <= asOf);
       const earlier = peaks.find(peak => latest?.sid && peak.id !== latest.sid &&
         peak.submittedAt < Date.parse(latest.time) && peak.score - base >= 500);
-      if (earlier) row.drops.push({ problem, earlier, latest, base, weight });
+      if (earlier) row.drops.push({ problem, earlier, latest, base });
       const restore = peaks[0]?.score > base ? peaks[0] : null;
       if (isPass(latest) || restore) {
         const score = restore?.score ?? base;
@@ -117,8 +129,6 @@ export function replayScores(data, archive, selectedTeam) {
         row.replayPass++;
         candidates.push({ row, score, restored: Boolean(restore), currentWinner: latest?.rank === 1 && !restore,
           submittedAt: restore?.submittedAt ?? (Date.parse(latest?.time) || Infinity) });
-      } else {
-        row.missing.push({ problem, weight });
       }
     }
     candidates.sort((a, b) => b.score - a.score || Number(b.currentWinner) - Number(a.currentWinner)
@@ -129,23 +139,12 @@ export function replayScores(data, archive, selectedTeam) {
       if (candidates[1]?.score === leader.score &&
         (!leader.currentWinner || candidates.some(row => row.score === leader.score && row.restored))) ambiguousLeaders++;
     }
-    for (const row of teams.values()) {
-      const missing = row.missing.at(-1);
-      if (missing?.problem === problem) {
-        missing.leader = leader?.row.team;
-        missing.leaderScore = leader?.score ?? 0;
-      }
-    }
   }
   const ranked = [...teams.values()].sort((a, b) => b.replay - a.replay ||
     b.replayPass - a.replayPass || a.subs - b.subs || a.rank - b.rank);
   const selected = teams.get(selectedTeam);
   ranked.forEach((row, index) => {
     row.replayRank = index + 1;
-    if (selected && row !== selected && row.replay <= selected.replay) {
-      row.thresholds = row.missing.map(problem => ({ ...problem, score: threshold(problem, row, selected) }))
-        .filter(p => p.score <= 10000).sort((a, b) => a.score - b.score);
-    }
   });
   return { ranked, selected, ambiguousLeaders };
 }

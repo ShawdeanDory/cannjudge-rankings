@@ -1,4 +1,4 @@
-import { completeSnapshot, currentRows, isPass } from './score-replay.js?v=2';
+import { completeSnapshot, currentRows, isPass } from './score-replay.js?v=3';
 
 const HOUR = 3600;
 export const ACTIVITY_LIMIT = 100;

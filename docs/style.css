@@ -360,6 +360,8 @@ a:hover { text-decoration: underline; }
 .activity-summary > span:nth-child(n + 3) { text-align: right; }
 .activity-columns { color: var(--muted); background: var(--table-head); }
 summary.activity-summary { cursor: pointer; }
+.activity-summary.recent-problem { background: var(--accent-soft); box-shadow: inset 3px 0 var(--accent); }
+.activity-summary.recent-problem > span:first-child { font-weight: 700; }
 summary.activity-summary span:first-child::before { content: '+ '; color: var(--accent); }
 details[open] > summary.activity-summary span:first-child::before { content: 'âˆ’ '; }
 .activity-summary meter { width: 100%; height: 12px; appearance: none; }
@@ -505,9 +507,10 @@ details[open] > summary.activity-summary span:first-child::before { content: 'âˆ
 .history-scroll li { padding: 3px 0; }
 .history-scroll time { color: var(--muted); }
 .replay-scroll td { vertical-align: top; }
-.replay-scroll summary { cursor: pointer; }
-.replay-scroll ul { margin: 5px 0; padding-left: 1.2em; white-space: normal; }
-.replay-scroll li small { display: block; color: var(--muted); }
+.replay-drop + .replay-drop { margin-top: 4px; }
+.prob-scroll .tier-heading th { position: static; font-size: 12px; color: var(--info-text); border-top: 1px solid var(--line-strong); }
+.prob-scroll .tier-odd { background: var(--accent-soft); }
+.prob-scroll .tier-even { background: var(--input-bg); }
 
 .rankings-layout {
   display: grid;
@@ -689,9 +692,7 @@ details[open] > summary.activity-summary span:first-child::before { content: 'âˆ
   #totalScroll th.col-delta { width: 88px; }
   #replayTable .col-rank { width: 70px; }
   #replayTable th.num { width: 72px; }
-  #replayTable .col-replay-drop { width: 88px; }
-  #replayTable .col-replay-threshold { width: 132px; }
-  #replayTable details { white-space: normal; overflow-wrap: anywhere; }
+  #replayTable .replay-drop { white-space: normal; }
 }
 
 @media (max-width: 1180px) {
